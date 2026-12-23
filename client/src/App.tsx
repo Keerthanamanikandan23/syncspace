@@ -13,9 +13,16 @@ import {
   Clock,
   Star,
   ArrowLeft,
+  FolderOpen,
+  Share2,
+  UserCircle,
+  ShieldCheck,
+  Bell,
 } from 'lucide-react'
 
 import TipTapEditor from './editor/TipTapEditor'
+
+type Tab = 'Home' | 'My Documents' | 'Shared with me' | 'Settings'
 
 type Document = {
   id: string
@@ -62,22 +69,14 @@ const initialDocuments: Document[] = [
 ]
 
 function App() {
-  const [activeTab, setActiveTab] = useState('Home')
+  const [activeTab, setActiveTab] = useState<Tab>('Home')
   const [showEditor, setShowEditor] = useState(false)
 
-  // Detect internet connection
-  const [isOnline, setIsOnline] = useState(
-    () => navigator.onLine,
-  )
+  const [isOnline, setIsOnline] = useState(() => navigator.onLine)
 
   useEffect(() => {
-    const handleOnline = () => {
-      setIsOnline(true)
-    }
-
-    const handleOffline = () => {
-      setIsOnline(false)
-    }
+    const handleOnline = () => setIsOnline(true)
+    const handleOffline = () => setIsOnline(false)
 
     window.addEventListener('online', handleOnline)
     window.addEventListener('offline', handleOffline)
@@ -88,7 +87,6 @@ function App() {
     }
   }, [])
 
-  // Load document information from localStorage
   const [documents, setDocuments] = useState<Document[]>(() => {
     const saved = localStorage.getItem('syncspace-documents')
 
@@ -108,7 +106,6 @@ function App() {
 
   const [searchText, setSearchText] = useState('')
 
-  // Save document information
   function saveDocuments(updatedDocuments: Document[]) {
     setDocuments(updatedDocuments)
 
@@ -118,7 +115,6 @@ function App() {
     )
   }
 
-  // Create a new document with a unique ID
   function createDocument() {
     const newDocument: Document = {
       id: crypto.randomUUID(),
@@ -130,27 +126,87 @@ function App() {
     }
 
     saveDocuments([newDocument, ...documents])
-
     setSelectedDocument(newDocument)
     setShowEditor(true)
   }
 
-  // Open selected document
   function openDocument(document: Document) {
     setSelectedDocument(document)
     setShowEditor(true)
   }
 
-  // Return to dashboard
   function goToDashboard() {
     setShowEditor(false)
     setSelectedDocument(null)
   }
 
-  // Search documents
+  function navigateTo(tab: Tab) {
+    setActiveTab(tab)
+    goToDashboard()
+    setSearchText('')
+  }
+
   const filteredDocuments = documents.filter((document) =>
     document.title.toLowerCase().includes(searchText.toLowerCase()),
   )
+
+  function renderDocumentCards(documentList: Document[]) {
+    return (
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {documentList.map((document) => (
+          <button
+            key={document.id}
+            onClick={() => openDocument(document)}
+            className="rounded-xl border border-slate-200 bg-white p-5 text-left transition hover:-translate-y-1 hover:shadow-md"
+          >
+            <div className="mb-5 flex items-center justify-between">
+              <div
+                className={`flex h-11 w-11 items-center justify-center rounded-xl font-bold ${document.color}`}
+              >
+                {document.initials}
+              </div>
+
+              <MoreHorizontal className="text-slate-400" />
+            </div>
+
+            <h3 className="font-semibold text-slate-900">
+              {document.title}
+            </h3>
+
+            <p className="mt-1 text-sm text-slate-500">
+              {document.description}
+            </p>
+
+            <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-slate-400">
+              <span className="flex items-center gap-1">
+                <Clock size={14} />
+                {document.updated}
+              </span>
+
+              <Star size={15} />
+            </div>
+          </button>
+        ))}
+
+        {documentList.length === 0 && (
+          <div className="col-span-full rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
+            <FolderOpen
+              size={40}
+              className="mx-auto mb-3 text-slate-300"
+            />
+
+            <h3 className="font-semibold text-slate-700">
+              No documents found
+            </h3>
+
+            <p className="mt-2 text-sm text-slate-500">
+              Try another search or create a new document.
+            </p>
+          </div>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
@@ -173,61 +229,38 @@ function App() {
         </p>
 
         <nav className="space-y-2">
+          {[
+            { name: 'Home' as Tab, icon: Home },
+            { name: 'My Documents' as Tab, icon: FileText },
+            { name: 'Shared with me' as Tab, icon: Users },
+          ].map((item) => {
+            const Icon = item.icon
 
-          <button
-            onClick={() => {
-              setActiveTab('Home')
-              goToDashboard()
-            }}
-            className={`flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left ${
-              activeTab === 'Home'
-                ? 'bg-indigo-50 font-semibold text-indigo-700'
-                : 'text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            <Home size={20} />
-            Home
-          </button>
-
-          <button
-            onClick={() => {
-              setActiveTab('My Documents')
-              goToDashboard()
-            }}
-            className={`flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left ${
-              activeTab === 'My Documents'
-                ? 'bg-indigo-50 font-semibold text-indigo-700'
-                : 'text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            <FileText size={20} />
-            My Documents
-          </button>
-
-          <button
-            onClick={() => {
-              setActiveTab('Shared with me')
-              goToDashboard()
-            }}
-            className={`flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left ${
-              activeTab === 'Shared with me'
-                ? 'bg-indigo-50 font-semibold text-indigo-700'
-                : 'text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            <Users size={20} />
-            Shared with me
-          </button>
-
+            return (
+              <button
+                key={item.name}
+                onClick={() => navigateTo(item.name)}
+                className={`flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left transition ${
+                  activeTab === item.name && !showEditor
+                    ? 'bg-indigo-50 font-semibold text-indigo-700'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <Icon size={20} />
+                {item.name}
+              </button>
+            )
+          })}
         </nav>
 
         <div className="mt-10 border-t border-slate-100 pt-6">
           <button
-            onClick={() => {
-              setActiveTab('Settings')
-              goToDashboard()
-            }}
-            className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-slate-600 hover:bg-slate-100"
+            onClick={() => navigateTo('Settings')}
+            className={`flex w-full items-center gap-3 rounded-lg px-4 py-3 transition ${
+              activeTab === 'Settings' && !showEditor
+                ? 'bg-indigo-50 font-semibold text-indigo-700'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
           >
             <Settings size={20} />
             Settings
@@ -253,22 +286,19 @@ function App() {
 
         {/* Header */}
         <header className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4 md:px-10">
-
           <div>
             <h2 className="text-lg font-semibold">
-              {showEditor
-                ? selectedDocument?.title
-                : activeTab}
+              {showEditor ? selectedDocument?.title : activeTab}
             </h2>
 
             <p className="text-xs text-slate-500">
-              Your collaborative workspace
+              {showEditor
+                ? 'Your document workspace'
+                : 'Your collaborative workspace'}
             </p>
           </div>
 
           <div className="flex items-center gap-4">
-
-            {/* Online / Offline Indicator */}
             <div
               className={`flex items-center gap-2 rounded-full px-3 py-2 text-xs font-medium ${
                 isOnline
@@ -278,23 +308,18 @@ function App() {
             >
               <Wifi size={15} />
 
-              {isOnline
-                ? 'Online'
-                : 'Offline — Saved locally'}
+              {isOnline ? 'Online' : 'Offline — Saved locally'}
             </div>
 
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 font-semibold text-indigo-700">
               P
             </div>
-
           </div>
         </header>
 
-        {/* Editor View */}
+        {/* Editor Page */}
         {showEditor && selectedDocument ? (
-
           <section className="p-5 md:p-10">
-
             <button
               onClick={goToDashboard}
               className="mb-6 flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-indigo-600 shadow-sm hover:bg-indigo-50"
@@ -314,162 +339,296 @@ function App() {
             </div>
 
             <TipTapEditor documentId={selectedDocument.id} />
-
           </section>
 
         ) : (
 
-          /* Dashboard View */
+          /* Different Sidebar Pages */
           <section className="p-5 md:p-10">
 
-            <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+            {/* HOME PAGE */}
+            {activeTab === 'Home' && (
+              <>
+                <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+                  <div>
+                    <h1 className="text-3xl font-bold text-slate-900">
+                      Welcome to SyncSpace!
+                    </h1>
 
-              <div>
-                <h1 className="text-3xl font-bold text-slate-900">
-                  Welcome to SyncSpace!
-                </h1>
+                    <p className="mt-2 text-slate-500">
+                      Create, edit and collaborate on documents from anywhere.
+                    </p>
+                  </div>
 
-                <p className="mt-2 text-slate-500">
-                  Create, edit and collaborate on documents from anywhere.
-                </p>
-              </div>
+                  <button
+                    onClick={createDocument}
+                    className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 font-semibold text-white shadow-sm hover:bg-indigo-700"
+                  >
+                    <Plus size={20} />
+                    Create Document
+                  </button>
+                </div>
 
-              <button
-                onClick={createDocument}
-                className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 font-semibold text-white shadow-sm hover:bg-indigo-700"
-              >
-                <Plus size={20} />
-                Create Document
-              </button>
+                <div className="mb-8 grid gap-4 sm:grid-cols-3">
+                  <div className="rounded-xl border border-slate-200 bg-white p-5">
+                    <FileText className="mb-3 text-indigo-600" size={24} />
+                    <p className="text-sm text-slate-500">
+                      Total Documents
+                    </p>
+                    <h2 className="mt-1 text-2xl font-bold">
+                      {documents.length}
+                    </h2>
+                  </div>
 
-            </div>
+                  <div className="rounded-xl border border-slate-200 bg-white p-5">
+                    <Cloud className="mb-3 text-indigo-600" size={24} />
+                    <p className="text-sm text-slate-500">
+                      Storage
+                    </p>
+                    <h2 className="mt-1 text-lg font-bold">
+                      Local-first
+                    </h2>
+                  </div>
 
-            {/* Search */}
-            <div className="mb-8 flex max-w-xl items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+                  <div className="rounded-xl border border-slate-200 bg-white p-5">
+                    <Wifi className="mb-3 text-green-600" size={24} />
+                    <p className="text-sm text-slate-500">
+                      Connection
+                    </p>
+                    <h2 className="mt-1 text-lg font-bold">
+                      {isOnline ? 'Online' : 'Offline'}
+                    </h2>
+                  </div>
+                </div>
 
-              <Search size={20} className="text-slate-400" />
+                <div className="mb-5 flex items-center justify-between">
+                  <div>
+                    <h2 className="text-xl font-bold text-slate-900">
+                      Recent Documents
+                    </h2>
+                    <p className="mt-1 text-sm text-slate-500">
+                      Continue working on your documents.
+                    </p>
+                  </div>
 
-              <input
-                type="text"
-                value={searchText}
-                onChange={(event) => setSearchText(event.target.value)}
-                placeholder="Search your documents..."
-                className="w-full bg-transparent text-sm outline-none"
-              />
+                  <button
+                    onClick={() => navigateTo('My Documents')}
+                    className="text-sm font-semibold text-indigo-600 hover:text-indigo-800"
+                  >
+                    View all
+                  </button>
+                </div>
 
-            </div>
+                {renderDocumentCards(documents.slice(0, 3))}
+              </>
+            )}
 
-            {/* Status Cards */}
-            <div className="mb-8 grid gap-4 sm:grid-cols-2">
+            {/* MY DOCUMENTS PAGE */}
+            {activeTab === 'My Documents' && (
+              <>
+                <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+                  <div>
+                    <h1 className="text-3xl font-bold text-slate-900">
+                      My Documents
+                    </h1>
 
-              <div className="rounded-xl border border-slate-200 bg-white p-5">
+                    <p className="mt-2 text-slate-500">
+                      Manage and continue editing your documents.
+                    </p>
+                  </div>
 
-                <div className="mb-3 flex items-center gap-2 text-indigo-600">
-                  <Cloud size={20} />
-                  <span className="font-semibold">
-                    Local-first workspace
+                  <button
+                    onClick={createDocument}
+                    className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 font-semibold text-white hover:bg-indigo-700"
+                  >
+                    <Plus size={20} />
+                    Create Document
+                  </button>
+                </div>
+
+                <div className="mb-8 flex max-w-xl items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+                  <Search size={20} className="text-slate-400" />
+
+                  <input
+                    type="text"
+                    value={searchText}
+                    onChange={(event) => setSearchText(event.target.value)}
+                    placeholder="Search your documents..."
+                    className="w-full bg-transparent text-sm outline-none"
+                  />
+                </div>
+
+                <div className="mb-5 flex items-center justify-between">
+                  <h2 className="text-xl font-bold text-slate-900">
+                    All Documents
+                  </h2>
+
+                  <span className="text-sm font-semibold text-indigo-600">
+                    {filteredDocuments.length} documents
                   </span>
                 </div>
 
-                <p className="text-sm text-slate-500">
-                  Your document content is saved locally using IndexedDB.
-                </p>
+                {renderDocumentCards(filteredDocuments)}
+              </>
+            )}
 
-              </div>
+            {/* SHARED WITH ME PAGE */}
+            {activeTab === 'Shared with me' && (
+              <>
+                <div className="mb-8">
+                  <h1 className="text-3xl font-bold text-slate-900">
+                    Shared with me
+                  </h1>
 
-              <div className="rounded-xl border border-slate-200 bg-white p-5">
-
-                <div className="mb-3 flex items-center gap-2 text-green-600">
-                  <Wifi size={20} />
-                  <span className="font-semibold">
-                    Connection status
-                  </span>
+                  <p className="mt-2 text-slate-500">
+                    Documents that other workspace members share with you.
+                  </p>
                 </div>
 
-                <p className="text-sm text-slate-500">
-                  {isOnline
-                    ? 'Your browser reports an internet connection.'
-                    : 'You are offline. Continue editing locally.'}
-                </p>
+                <div className="rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center">
+                  <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-indigo-50">
+                    <Share2 size={36} className="text-indigo-600" />
+                  </div>
 
-              </div>
+                  <h2 className="text-xl font-bold text-slate-900">
+                    No shared documents yet
+                  </h2>
 
-            </div>
+                  <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-500">
+                    Documents shared by your teammates will appear here.
+                    Once the backend sharing functionality is connected,
+                    you can access your team's shared documents.
+                  </p>
+                </div>
+              </>
+            )}
 
-            {/* Recent Documents */}
-            <div className="mb-5 flex items-center justify-between">
+            {/* SETTINGS PAGE */}
+            {activeTab === 'Settings' && (
+              <>
+                <div className="mb-8">
+                  <h1 className="text-3xl font-bold text-slate-900">
+                    Settings
+                  </h1>
 
-              <div>
-                <h2 className="text-xl font-bold text-slate-900">
-                  Recent Documents
-                </h2>
+                  <p className="mt-2 text-slate-500">
+                    Manage your profile and workspace preferences.
+                  </p>
+                </div>
 
-                <p className="mt-1 text-sm text-slate-500">
-                  Continue working on your documents.
-                </p>
-              </div>
+                {/* Profile */}
+                <div className="mb-6 rounded-xl border border-slate-200 bg-white p-6">
+                  <div className="mb-5 flex items-center gap-3">
+                    <UserCircle size={24} className="text-indigo-600" />
 
-              <span className="text-sm font-semibold text-indigo-600">
-                {documents.length} documents
-              </span>
+                    <div>
+                      <h2 className="font-bold text-slate-900">
+                        Profile Information
+                      </h2>
+                      <p className="text-sm text-slate-500">
+                        Your account details
+                      </p>
+                    </div>
+                  </div>
 
-            </div>
-
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-
-              {filteredDocuments.map((document) => (
-
-                <button
-                  key={document.id}
-                  onClick={() => openDocument(document)}
-                  className="rounded-xl border border-slate-200 bg-white p-5 text-left transition hover:-translate-y-1 hover:shadow-md"
-                >
-
-                  <div className="mb-5 flex items-center justify-between">
-
-                    <div className={`flex h-11 w-11 items-center justify-center rounded-xl font-bold ${document.color}`}>
-                      {document.initials}
+                  <div className="flex items-center gap-4">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-full bg-indigo-100 text-xl font-bold text-indigo-700">
+                      P
                     </div>
 
-                    <MoreHorizontal className="text-slate-400" />
+                    <div>
+                      <h3 className="font-semibold text-slate-900">
+                        Priya
+                      </h3>
+                      <p className="text-sm text-slate-500">
+                        SyncSpace Member
+                      </p>
+                    </div>
+                  </div>
+                </div>
 
+                {/* Workspace settings */}
+                <div className="mb-6 rounded-xl border border-slate-200 bg-white p-6">
+                  <div className="mb-5 flex items-center gap-3">
+                    <ShieldCheck size={24} className="text-indigo-600" />
+
+                    <div>
+                      <h2 className="font-bold text-slate-900">
+                        Workspace Settings
+                      </h2>
+                      <p className="text-sm text-slate-500">
+                        Information about your workspace
+                      </p>
+                    </div>
                   </div>
 
-                  <h3 className="font-semibold text-slate-900">
-                    {document.title}
-                  </h3>
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                      <span className="text-sm text-slate-600">
+                        Workspace name
+                      </span>
+                      <span className="font-semibold text-slate-900">
+                        SyncSpace
+                      </span>
+                    </div>
 
-                  <p className="mt-1 text-sm text-slate-500">
-                    {document.description}
-                  </p>
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                      <span className="text-sm text-slate-600">
+                        Storage method
+                      </span>
+                      <span className="font-semibold text-indigo-600">
+                        IndexedDB
+                      </span>
+                    </div>
 
-                  <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-slate-400">
-
-                    <span className="flex items-center gap-1">
-                      <Clock size={14} />
-                      {document.updated}
-                    </span>
-
-                    <Star size={15} />
-
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-slate-600">
+                        Internet connection
+                      </span>
+                      <span className={`font-semibold ${isOnline ? 'text-green-600' : 'text-yellow-600'}`}>
+                        {isOnline ? 'Online' : 'Offline'}
+                      </span>
+                    </div>
                   </div>
+                </div>
 
-                </button>
+                {/* Other settings */}
+                <div className="rounded-xl border border-slate-200 bg-white p-6">
+                  <h2 className="mb-5 font-bold text-slate-900">
+                    Application Information
+                  </h2>
 
-              ))}
+                  <div className="space-y-5">
+                    <div className="flex items-center gap-3">
+                      <Bell size={20} className="text-slate-500" />
+                      <div>
+                        <p className="font-medium text-slate-800">
+                          Notifications
+                        </p>
+                        <p className="text-sm text-slate-500">
+                          Notification preferences will be available after backend integration.
+                        </p>
+                      </div>
+                    </div>
 
-              {filteredDocuments.length === 0 && (
-                <p className="col-span-full py-8 text-center text-sm text-slate-500">
-                  No documents found.
-                </p>
-              )}
-
-            </div>
+                    <div className="flex items-center gap-3">
+                      <Cloud size={20} className="text-slate-500" />
+                      <div>
+                        <p className="font-medium text-slate-800">
+                          Local Storage
+                        </p>
+                        <p className="text-sm text-slate-500">
+                          Your documents are stored locally using IndexedDB.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
 
           </section>
-
         )}
-
       </main>
     </div>
   )
